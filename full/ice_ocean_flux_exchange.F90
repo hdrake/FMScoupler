@@ -148,6 +148,14 @@ contains
     allocate( ice_ocean_boundary%calving  (is:ie,js:je) ) ;         ice_ocean_boundary%calving = 0.0
     allocate( ice_ocean_boundary%runoff_hflx   (is:ie,js:je) ) ;    ice_ocean_boundary%runoff_hflx = 0.0
     allocate( ice_ocean_boundary%calving_hflx  (is:ie,js:je) ) ;    ice_ocean_boundary%calving_hflx = 0.0
+    ! Brine-plume salt left behind by sea-ice formation (SIS2 DO_BRINE_PLUME). Allocate the
+    ! ocean boundary field only when the sea-ice model provides Ice%salt_left_behind, so that
+    ! MOM6's DO_BRINE_PLUME requirement keys off IOB%excess_salt being associated. Mirrors the
+    ! handshake that only the concurrent combined_ice_ocean_driver had; needed for the sequential
+    ! full coupler (do_ice/do_ocean). See patches/06 header.
+    if (associated(Ice%salt_left_behind)) then
+      allocate( ice_ocean_boundary%excess_salt (is:ie,js:je) ) ;    ice_ocean_boundary%excess_salt = 0.0
+    endif
     allocate( ice_ocean_boundary%p        (is:ie,js:je) ) ;         ice_ocean_boundary%p = 0.0
     allocate( ice_ocean_boundary%mi       (is:ie,js:je) ) ;         ice_ocean_boundary%mi = 0.0
     if (do_IS) then
@@ -283,6 +291,11 @@ contains
 
     if(ASSOCIATED(Ice_Ocean_Boundary%salt_flux) ) call flux_ice_to_ocean_redistribute( Ice, Ocean, &
          Ice%flux_salt, Ice_Ocean_Boundary%salt_flux, Ice_Ocean_Boundary%xtype, do_area_weighted_flux )
+
+    ! Brine-plume salt left behind (SIS2 DO_BRINE_PLUME) -> MOM6 fluxes%salt_left_behind. Only
+    ! transferred when IOB%excess_salt was allocated (i.e. the sea ice provides salt_left_behind).
+    if(ASSOCIATED(Ice_Ocean_Boundary%excess_salt) ) call flux_ice_to_ocean_redistribute( Ice, Ocean, &
+         Ice%salt_left_behind, Ice_Ocean_Boundary%excess_salt, Ice_Ocean_Boundary%xtype, do_area_weighted_flux )
 
     if(ASSOCIATED(Ice_Ocean_Boundary%sw_flux_nir_dir) ) call flux_ice_to_ocean_redistribute( Ice, Ocean, &
          Ice%flux_sw_nir_dir, Ice_Ocean_Boundary%sw_flux_nir_dir, Ice_Ocean_Boundary%xtype, do_area_weighted_flux )
