@@ -156,6 +156,12 @@ contains
     if (associated(Ice%salt_left_behind)) then
       allocate( ice_ocean_boundary%excess_salt (is:ie,js:je) ) ;    ice_ocean_boundary%excess_salt = 0.0
     endif
+    ! Likewise allocate the sea-ice melt boundary field only when the sea-ice model separates that
+    ! flux from lprec (KEEP_SEAICE_MELT_SEPARATE), so that MOM6's USE_SEAICE_MELT_IN_NET_FW keys off
+    ! IOB%seaice_melt being associated and the two components cannot silently disagree.
+    if (associated(Ice%seaice_melt)) then
+      allocate( ice_ocean_boundary%seaice_melt (is:ie,js:je) ) ;    ice_ocean_boundary%seaice_melt = 0.0
+    endif
     allocate( ice_ocean_boundary%p        (is:ie,js:je) ) ;         ice_ocean_boundary%p = 0.0
     allocate( ice_ocean_boundary%mi       (is:ie,js:je) ) ;         ice_ocean_boundary%mi = 0.0
     if (do_IS) then
@@ -314,6 +320,11 @@ contains
 
     if(ASSOCIATED(Ice_Ocean_Boundary%lprec) ) call flux_ice_to_ocean_redistribute( Ice, Ocean, &
          Ice%lprec, Ice_Ocean_Boundary%lprec, Ice_Ocean_Boundary%xtype, do_area_weighted_flux )
+
+    ! Net melt (positive) or formation (negative) of sea ice and snow, transferred only when the
+    ! sea-ice model kept it out of lprec.  See the allocation above.
+    if(ASSOCIATED(Ice_Ocean_Boundary%seaice_melt) ) call flux_ice_to_ocean_redistribute( Ice, Ocean, &
+         Ice%seaice_melt, Ice_Ocean_Boundary%seaice_melt, Ice_Ocean_Boundary%xtype, do_area_weighted_flux )
 
     if(ASSOCIATED(Ice_Ocean_Boundary%fprec) ) call flux_ice_to_ocean_redistribute( Ice, Ocean, &
          Ice%fprec, Ice_Ocean_Boundary%fprec, Ice_Ocean_Boundary%xtype, do_area_weighted_flux )
